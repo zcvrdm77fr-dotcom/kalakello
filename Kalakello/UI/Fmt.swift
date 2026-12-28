@@ -34,8 +34,8 @@ enum Fmt {
         return formatter("EEE d.M.", tz).string(from: date).capitalized
     }
 
-    static func dateTime(_ date: Date) -> String {
-        formatter("d.M.yyyy 'klo' HH:mm", .current).string(from: date)
+    static func dateTime(_ date: Date, _ zone: TimeZone = .current) -> String {
+        formatter("d.M.yyyy 'klo' HH:mm", zone).string(from: date)
     }
 
     static func num(_ value: Double, _ digits: Int = 0) -> String {

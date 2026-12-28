@@ -57,7 +57,7 @@ private struct TripDetail: View {
                             ScorePill(score: best.score)
                             Text(Fmt.range(best.start, best.end, app.timeZone)).font(.title3.bold())
                             Spacer()
-                            ShareLink(item: "FastFishing · \(app.species.name) · \(app.place.name)\n\(Fmt.dateTime(best.start)) – \(Fmt.hm(best.end, app.timeZone)) · \(best.score) p.\n\(Fmt.num(best.avgTemp)) °C · \(Fmt.num(best.avgWind, 1)) m/s") {
+                            ShareLink(item: "FastFishing · \(app.species.name) · \(app.place.name)\n\(Fmt.dateTime(best.start, app.timeZone)) – \(Fmt.hm(best.end, app.timeZone)) · \(best.score) p.\n\(Fmt.num(best.avgTemp)) °C · \(Fmt.num(best.avgWind, 1)) m/s") {
                                 Label("Jaa reissu", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
                             }
                         }

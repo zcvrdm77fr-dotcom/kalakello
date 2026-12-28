@@ -54,7 +54,9 @@ struct ServiceBrowser: UIViewControllerRepresentable {
     final class Coordinator: NSObject, SFSafariViewControllerDelegate {
         let done: DismissAction
         init(done: DismissAction) { self.done = done }
-        @MainActor func safariViewControllerDidFinish(_ controller: SFSafariViewController) { done() }
+        func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
+            Task { @MainActor in self.done() }
+        }
     }
 }
 
