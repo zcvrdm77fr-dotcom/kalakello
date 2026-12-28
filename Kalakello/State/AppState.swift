@@ -37,6 +37,19 @@ final class AppState {
     }
 
     var tab: AppTab = .today
+    var service: Service?
+    private(set) var reminderLead = 45
+    var nextReminder: Date? {
+        guard notificationsEnabled, !isStale else { return nil }
+        return windows.filter { $0.score >= notifyThreshold }.compactMap {
+            TripPlan.reminderTime(for: $0.start, lead: reminderLead, now: now)
+        }.min()
+    }
+    func setLead(_ minutes: Int) {
+        reminderLead = minutes
+        UserDefaults.standard.set(minutes, forKey: "kk.lead")
+        rescheduleNotifications()
+    }
 
     private(set) var place: Place
     private(set) var species: Species
@@ -66,8 +79,10 @@ final class AppState {
         windowHours = (1...4).contains(hours) ? hours : 2
         period = DayPeriod(rawValue: d.string(forKey: Key.period) ?? "") ?? .all
         notificationsEnabled = d.bool(forKey: Key.notify)
+        let lead = d.integer(forKey: "kk.lead")
+        reminderLead = [15,30,45,60,90,120].contains(lead) ? lead : 45
         let threshold = d.integer(forKey: Key.threshold)
-        notifyThreshold = threshold == 0 ? 70 : threshold
+        notifyThreshold = threshold == 0 ? 70 : min(90, threshold)
         if let data = d.data(forKey: Key.cache), let c = try? JSONDecoder().decode([CacheEntry].self, from: data) {
             cache = c
         }
@@ -80,7 +95,7 @@ final class AppState {
     var currentHour: HourPoint? {
         guard let f = forecast else { return nil }
         let inside = f.hours.first { $0.timestamp <= now && now < $0.timestamp.addingTimeInterval(3600) }
-        return inside ?? f.hours.first { $0.timestamp >= now }
+        return inside
     }
 
     var currentScore: Int? {
@@ -124,10 +139,11 @@ final class AppState {
     func setPeriod(_ p: DayPeriod) {
         period = p
         UserDefaults.standard.set(p.rawValue, forKey: Key.period)
+        rescheduleNotifications()
     }
 
     func setThreshold(_ value: Int) {
-        notifyThreshold = min(95, max(40, value))
+        notifyThreshold = min(90, max(40, value))
         UserDefaults.standard.set(notifyThreshold, forKey: Key.threshold)
         rescheduleNotifications()
     }
@@ -147,6 +163,7 @@ final class AppState {
 
     func setPlace(_ p: Place) {
         guard p != place else { return }
+        Notifier.clear()
         place = p
         if let data = try? JSONEncoder().encode(p) { UserDefaults.standard.set(data, forKey: Key.place) }
         forecast = nil
@@ -168,7 +185,12 @@ final class AppState {
         return nil
     }
 
-    func tick() { now = Date() }
+    func tick() {
+        now = Date()
+        if let f = forecast, now.timeIntervalSince(f.fetchedAt) >= 900, status != .loading {
+            Task { await load() }
+        }
+    }
 
     // MARK: Loading
 
@@ -185,7 +207,7 @@ final class AppState {
 
         loadVersion += 1
         let version = loadVersion
-        if forecast == nil { status = .loading }
+        status = .loading
 
         do {
             let fresh = try await ForecastService.fetch(lat: requested.lat, lon: requested.lon)
@@ -193,15 +215,19 @@ final class AppState {
             remember(fresh, key: key)
             apply(fresh, stale: false)
         } catch {
-            if Task.isCancelled { return }
+            if Task.isCancelled { if version == loadVersion { status = .idle }; return }
             guard version == loadVersion, requested == place else { return }
             if let entry = cache.first(where: { $0.key == key }),
                Date().timeIntervalSince(entry.forecast.fetchedAt) <= 6 * 3600, hasUpcoming(entry.forecast) {
                 apply(entry.forecast, stale: true)
-            } else if forecast == nil {
+            } else if forecast == nil || Date().timeIntervalSince(forecast?.fetchedAt ?? .distantPast) > 21600 {
+                forecast = nil
+                Notifier.clear()
                 status = .failed("Säätietoa ei saatu. Tarkista verkkoyhteys ja vedä alas yrittääksesi uudelleen.")
             } else {
+                status = .ready
                 isStale = true
+                Notifier.clear()
             }
         }
     }
@@ -239,9 +265,9 @@ final class AppState {
 
     private func rescheduleNotifications() {
         guard notificationsEnabled else { return }
-        guard forecast != nil else { return }
-        let list = WindowRanker.rank(upcomingHours, species: species, windowHours: windowHours, limit: 3, period: .all)
+        guard forecast != nil, !isStale else { Notifier.clear(); return }
+        let list = WindowRanker.rank(upcomingHours, species: species, windowHours: windowHours, limit: 3, period: period)
         Notifier.schedule(windows: list, species: species, place: place, timeZone: timeZone,
-                          threshold: notifyThreshold, now: Date())
+                          threshold: notifyThreshold, lead: reminderLead, now: Date())
     }
 }

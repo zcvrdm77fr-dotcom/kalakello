@@ -1,72 +1,76 @@
-name: iOS build, test and unsigned IPA
-
-# Käynnistyy kun työnnät koodin main-haaraan, tai käsin: Actions → "iOS build…" → Run workflow.
+name: FastFishing iPhone
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 40
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install XcodeGen and generate the Xcode project
-        run: |
-          brew install xcodegen
-          xcodegen generate
-
-      - name: Pick an iPhone simulator
-        id: sim
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate forecast, ranking and reminders
+        run: swift test
+      - name: Generate the Xcode project
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
         run: |
           xcodebuild -version
-          UDID=$(xcrun simctl list devices available iPhone | grep -m1 -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')
-          echo "Using simulator $UDID"
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-
-      - name: Build and run unit tests
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate --spec project.yml
+      - name: Compile for physical iPhone
         run: |
-          set -o pipefail
-          xcodebuild test \
-            -project Kalakello.xcodeproj \
-            -scheme Kalakello \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
-
-      - name: Summarise errors (copy these to Claude if the build fails)
-        if: always()
+          xcodebuild build -quiet -project FastFishing.xcodeproj -scheme Kalakello \
+            -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION="$((100 + GITHUB_RUN_NUMBER))"
+      - name: Package and verify device app
         run: |
-          {
-            echo '### Compiler errors / failed tests'
-            echo '```'
-            grep -E "error:|Test Case .* failed|XCTAssert" build.log | sort -u | head -60 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload full build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-
-      - name: Build unsigned .ipa (for Sideloadly / AltStore)
-        run: |
-          xcodebuild build \
-            -project Kalakello.xcodeproj \
-            -scheme Kalakello \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Kalakello.app Payload/
-          zip -qr Kalakello.ipa Payload
-
-      - name: Upload .ipa
-        uses: actions/upload-artifact@v4
+          app=Payload/Kalakello.app
+          test -s "$app/spots.json" && test -s "$app/ramps.json"
+          test -s "$app/Assets.car"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = fi.kalakello.app
+          lipo "$app/Kalakello" -verify_arch arm64
+          zip -qr FastFishing.ipa Payload
+          unzip -tq FastFishing.ipa
+          shasum -a 256 FastFishing.ipa > SHA256.txt
+      - uses: actions/upload-artifact@v4
         with:
-          name: Kalakello-unsigned-ipa
-          path: Kalakello.ipa
+          name: FastFishing
+          path: |
+            FastFishing.ipa
+            SHA256.txt
+          if-no-files-found: error
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FastFishing
+      - name: Publish the unsigned IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256.txt
+          gh release create "v2.0.0-b$((100 + GITHUB_RUN_NUMBER))" FastFishing.ipa SHA256.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "FastFishing 2.0 · koonti $((100 + GITHUB_RUN_NUMBER))" \
+            --notes "iPhone, iOS 17 tai uudempi. Allekirjoita FastFishing.ipa omalla Apple-tililläsi ennen asennusta. Päivitä vanhan päälle samalla tunnisteella. Uutta ovat viikon kalakeli, veneenlaskupaikat, etäisyysmittaus, muokattava saaliskirja ja FastFishinin verkkopalvelut."

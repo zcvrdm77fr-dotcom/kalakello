@@ -1,75 +1,35 @@
-# Kalakello 🎣 (iOS)
+# FastFishing 2.0 iPhonelle
 
-FastFishingin ajatus natiivina iPhone-appina: **milloin kannattaa lähteä, mistä ja millä vieheellä** –
-mutta niin, että appi oppii myös *sinun* kalastuksestasi.
+[Lataa FastFishing.ipa](https://github.com/zcvrdm77fr-dotcom/kalakello/releases/latest/download/FastFishing.ipa) · [Julkaisut ja SHA256](https://github.com/zcvrdm77fr-dotcom/kalakello/releases) · [Verkkopalvelu](https://fastfishin.com/)
 
-## Ei Macia? Käytä GitHub Actionsia
+Sovellus vaatii iOS 17:n tai uudemman. GitHubin IPA on allekirjoittamaton. Valitse se omassa asennusohjelmassasi, esimerkiksi iloaderissa, ja allekirjoita omalla Apple-tililläsi. Säilytä sama Apple-tili ja sama sovellustunniste kuin edellisessä asennuksessa. Varmuuskopioi iPhone ja päivitä vanhan päälle. Sovelluksen poistaminen voi hävittää paikallisen saaliskirjan.
 
-Repon juureen (kansio jossa `project.yml` on) tulee mukana `.github/workflows/`:
+## Käyttö
 
-- `ios.yml` – ajaa GitHubin pilvi-Macilla: luo projektin, kääntää, ajaa testit ja tekee **allekirjoittamattoman .ipa:n** (artifact).
-  Virheet tulevat Summary-sivulle → kopioi ne Claudelle.
-- `testflight.yml` – käsin käynnistettävä, lähettää buildin TestFlightiin (vaatii 99 $/v Developer-tilin + 4 salaisuutta, ohjeet tiedoston alussa).
+- **Keli** näyttää neljän lajin pisteet, tuulen, puuskat, sateen, paineen, auringon ja kuun. Valitse paikka ja laji. Rajaa lähtöaika ja reissun kesto liukusäädinkuvakkeesta. Avaa viikon päivä, valitse tunti ja katso viehevinkki. Reissun jakaminen sisältää paikan nimen.
+- **Kartta** sisältää 1 610 kalapaikkaa ja 423 veneenlaskupistettä. Valitse näkyvät tasot. Siirrä ristikko kartalle ja valitse Merkitse tai Mittaa. Etäisyys on linnuntietä. Paikat ovat suuntaa antavia. Tarkista käyttöoikeudet ja luvat erikseen. Karttaa ei ole tarkoitettu navigointiin.
+- **Kirja** tallentaa omat saaliit kuvineen paikallisesti. Rajaa lajin ja vuoden mukaan tai etsi paikkaa, viehettä ja muistiinpanoja. Avaa merkintä muokataksesi sitä. Tekstijaosta jätetään sijainti pois.
+- **Virta** näyttää julkisia saaliita. Kirjautuminen, julkaisu, Kalakisa ja Jarijahti käyttävät FastFishinin verkkopalvelua sovelluksen sisäisessä selaimessa. Saaliskirjaa ei synkronoida tai julkaista automaattisesti.
+- **Lisää** sisältää palvelut ja muistutukset. Valitse pisteraja ja ennakko (15–120 min). Ilmoitukset ovat paikallisia. Sovellus ajastaa niitä kolmen parhaan lähekkäin menemättömän jakson perusteella seuraaville 48 tunnille. Avaa sovellus päivittäin. Ennuste päivittyy käytössä noin 15 minuutin välein ja vetämällä alas. Yhteyden katketessa enintään kuusi tuntia vanha ennuste merkitään erikseen.
 
-Huom: macOS-minuutit kuluttavat yksityisessä repossa 10-kertaisesti (julkisessa ilmaisia).
+Kalakelipisteet vertailevat olosuhteita. Ne eivät ennusta saaliin todennäköisyyttä tai vesillä liikkumisen turvallisuutta.
 
-## Käynnistys Macilla (2 min)
+## Lähteet
 
-```bash
+- [Open-Meteo](https://open-meteo.com/) toimittaa ennusteen ja paikkahaun. Apple Maps tarjoaa pohjakartan ja osoitehaun.
+- Kalapaikat © [OpenStreetMap-tekijät](https://www.openstreetmap.org/copyright), ODbL.
+- Veneenlaskupisteet © [Jyväskylän yliopisto / LIPAS](https://www.lipas.fi/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). FastFishinin 24.12.2026 aineistosta sovelluksen muotoon muunnetut 423 pistettä edustavat 421 kohdetta. Piste voi osoittaa satamaan. Tarkista luiskan sijainti ja maksut etukäteen.
+- [Kalastusrajoitukset](https://www.kalastusrajoitukset.fi/)
+
+## Kehitys
+
+SwiftUI, MapKit ja SwiftData. Sovellustunniste on fi.kalakello.app. Xcode-projekti luodaan XcodeGenillä. Swift-paketin testit kattavat laskentaytimen.
+
+~~~sh
+swift test
 brew install xcodegen
-cd Kalakello
-xcodegen            # luo Kalakello.xcodeproj
-open Kalakello.xcodeproj
-```
+xcodegen generate
+open FastFishing.xcodeproj
+~~~
 
-1. Xcode 16 tai uudempi, iOS 17+ simulaattori/laite.
-2. `project.yml`: vaihda `bundleIdPrefix` / `PRODUCT_BUNDLE_IDENTIFIER` ja lisää `DEVELOPMENT_TEAM`.
-3. Run (⌘R). Testit: ⌘U.
-
-## Mikä on sama kuin verkkosovelluksessa
-
-- Kalakelipiste (kuha, hauki, ahven, taimen) – **sama kaava ja kalibrointi**, portattu 1:1 `fishing-advice.js`:stä.
-  `KalakelloTests/GoldenVectors.swift` on generoitu ajamalla alkuperäinen JS; testit todistavat, että Swift antaa samat pisteet ja samat parhaat ikkunat.
-- Parhaat lähtöajat (1–4 h, aamu/päivä/ilta), 3 erillistä vaihtoehtoa 48 h sisällä.
-- Viehe-, syvyys-, väri- ja tekniikkasuositus (Kalastusnyt).
-- Kalapaikkakartta (1610 OSM-paikkaa bundlattuna `spots.json`:ssa), tallennetut paikat.
-- Open-Meteo-säädata, 15 min tuore / 6 h offline-välimuisti, tuntidatan validointi.
-
-## Mikä on erilaista
-
-| | Verkkosovellus | Kalakello |
-|---|---|---|
-| Valaistus | kiinteät kellonajat (≤08 / ≥18) | **oikea auringonnousu/-lasku** (hämärä-ikkunat), oikein myös keskikesällä ja joulukuussa |
-| Näkymä | pistemittari + lista | iso mittari, **48 h kalakello-kaavio** (Swift Charts, sormella luettava), taustaväri seuraa valoa |
-| Yhteisö | Saalisvirta + tilit + palvelin | **Henkilökohtainen Saaliskirja** (kuva, laji, pituus, paino, viehe) – ei tiliä, ei palvelinta |
-| Oppiminen | – | Jokaiseen saaliiseen tallentuu **säätila saaliin hetkellä** → *Sinun kalakelisi*: "nykyhetki vastaa X % omista saaliistasi" |
-| Muistutus | selain, vain sovellus auki | paikalliset ilmoitukset hyvistä ikkunoista |
-| Kuu | – | kuun vaihe tiedoksi (EI vaikuta pisteisiin) |
-| Haku | paikkahaku | kalapaikat nimellä + MapKit-haku + "käytä sijaintiani" |
-
-Saalisvirta (yhteisö) on jätetty pois v1:stä tarkoituksella: se vaatisi kirjautumisen, moderoinnin ja
-`api.fastfishin.com`-yhteyden. Sen voi lisätä myöhemmin samaan API:in.
-
-## Rakenne
-
-```
-Kalakello/Core     Foundation-only logiikka (pisteet, ennuste, ikkunat, kuu, insights) – helppo testata
-Kalakello/Data     SwiftData-mallit (CatchRecord, SavedPlace) + kalapaikat
-Kalakello/State    AppState (@Observable), sijainti, ilmoitukset
-Kalakello/UI       SwiftUI-näkymät
-KalakelloTests     Golden-vektorit + parserin, kuun ja insightsien testit
-```
-
-## Ennen App Storea – tärkeää
-
-- **Open-Meteo**: ilmainen API on vain ei-kaupalliseen käyttöön. Jos appi on maksullinen / mainoksia / IAP, tarvitaan Open-Meteon kaupallinen tilaus (tai toinen säälähde).
-- **OSM-data**: ODbL – attribuutio on appissa (Tietoa-välilehti + paikan kortti).
-- **Tietosuoja**: `PrivacyInfo.xcprivacy` on mukana. App Store Connectin tietosuojaselosteeseen: *Precise Location → App Functionality → ei linkitetty käyttäjään → ei seurantaa* (koordinaatit lähtevät Open-Meteolle).
-- Kalakelipiste on heuristiikka, ei saalislupaus – tämä lukee appissa.
-- Ikoni on paikkamerkki (1024 px). Vaihda halutessasi `Assets.xcassets/AppIcon`.
-
-## Tunnetut rajat / seuraavat askeleet
-
-- Muistutukset ajastetaan kun ennuste päivittyy (appi avattu). Taustapäivitys (BGAppRefresh) ja widgetit (Lock Screen "paras ikkuna") ovat luonteva v1.1.
-- Vain suomi, vain iPhone, vain tumma teema (muutettavissa: `RootView.preferredColorScheme`).
-- Historiasää saaliille haetaan max. 92 päivää taaksepäin.
+Valitse Xcodessa Kalakello-skeema ja oma allekirjoitustiimi. GitHub Actionsin iPhone-työnkulku testaa ytimen ja rakentaa arm64-laitesovelluksen. Onnistuneesta main-haaran koonnista julkaistaan IPA ja SHA256.txt. TestFlight on erillinen käsin käynnistettävä työnkulku ja vaatii omat Apple-tunnisteet.

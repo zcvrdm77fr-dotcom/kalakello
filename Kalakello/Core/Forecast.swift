@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 struct SunDay: Codable, Hashable {
     let start: Date        // local midnight
@@ -15,6 +18,11 @@ struct HourPoint: Identifiable, Codable, Hashable {
     let pressure6hAgo: Double?
     let hour: Int          // local hour at the forecast location
     let light: LightPhase?
+
+    var gust: Double? = nil
+    var direction: Double? = nil
+    var rainChance: Double? = nil
+    var rainMM: Double? = nil
 
     var id: TimeInterval { timestamp.timeIntervalSince1970 }
     var pressureDelta: Double? { pressure6hAgo.map { pressure - $0 } }
@@ -62,6 +70,10 @@ private struct OpenMeteoResponse: Decodable {
         let pressure_msl: [Double?]
         let wind_speed_10m: [Double?]
         let cloud_cover: [Double?]
+        let wind_direction_10m: [Double?]?
+        let wind_gusts_10m: [Double?]?
+        let precipitation_probability: [Double?]?
+        let precipitation: [Double?]?
     }
     struct Daily: Decodable {
         let time: [Double]
@@ -122,7 +134,11 @@ enum ForecastParser {
             points.append(HourPoint(timestamp: stamp, temp: temp, pressure: pressure, wind: wind,
                                     cloud: cloud, pressure6hAgo: previous,
                                     hour: cal.component(.hour, from: stamp),
-                                    light: lightPhase(at: stamp, days: sunDays)))
+                                    light: lightPhase(at: stamp, days: sunDays),
+                                    gust: value(r.hourly.wind_gusts_10m ?? [], i),
+                                    direction: value(r.hourly.wind_direction_10m ?? [], i),
+                                    rainChance: value(r.hourly.precipitation_probability ?? [], i),
+                                    rainMM: value(r.hourly.precipitation ?? [], i)))
         }
         points.sort { $0.timestamp < $1.timestamp }
         guard !points.isEmpty else { throw ForecastError.invalidData }
@@ -147,14 +163,14 @@ enum ForecastParser {
 // MARK: - Network
 
 enum ForecastService {
-    static func fetch(lat: Double, lon: Double, pastDays: Int = 1, forecastDays: Int = 3,
+    static func fetch(lat: Double, lon: Double, pastDays: Int = 1, forecastDays: Int = 7,
                       session: URLSession = .shared) async throws -> Forecast {
         guard isValidCoordinate(lat, lon) else { throw ForecastError.invalidLocation }
         var components = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         components.queryItems = [
             URLQueryItem(name: "latitude", value: String(lat)),
             URLQueryItem(name: "longitude", value: String(lon)),
-            URLQueryItem(name: "hourly", value: "temperature_2m,pressure_msl,wind_speed_10m,cloud_cover"),
+            URLQueryItem(name: "hourly", value: "temperature_2m,pressure_msl,wind_speed_10m,cloud_cover,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation"),
             URLQueryItem(name: "daily", value: "sunrise,sunset"),
             URLQueryItem(name: "forecast_days", value: String(forecastDays)),
             URLQueryItem(name: "past_days", value: String(min(92, max(0, pastDays)))),

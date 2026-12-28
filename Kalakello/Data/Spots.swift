@@ -2,10 +2,11 @@ import Foundation
 import CoreLocation
 
 enum SpotKind: String, Decodable {
-    case known, rapids, strait, shoal, water, other
+    case known, rapids, strait, shoal, water, other, ramp
 
     var title: String {
         switch self {
+        case .ramp: return "Veneenlaskupaikka"
         case .known: return "Kalastuspaikka"
         case .rapids: return "Koski"
         case .strait: return "Salmi / kapea kohta"
@@ -17,6 +18,7 @@ enum SpotKind: String, Decodable {
 
     var symbol: String {
         switch self {
+        case .ramp: return "sailboat.fill"
         case .known: return "fish.fill"
         case .rapids: return "water.waves"
         case .strait: return "arrow.left.and.right"
@@ -29,6 +31,7 @@ enum SpotKind: String, Decodable {
     /// Lower = more important when the map is crowded.
     var priority: Int {
         switch self {
+        case .ramp: return -1
         case .known: return 0
         case .rapids: return 1
         case .strait: return 2
@@ -69,19 +72,30 @@ struct Spot: Identifiable, Decodable, Hashable {
 }
 
 enum SpotStore {
-    static let all: [Spot] = {
-        guard let url = Bundle.main.url(forResource: "spots", withExtension: "json"),
+    static let all: [Spot] = load("spots") + load("ramps")
+
+    private static func load(_ file: String) -> [Spot] {
+        guard let url = Bundle.main.url(forResource: file, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let spots = try? JSONDecoder().decode([Spot].self, from: data) else { return [] }
         return spots
-    }()
+    }
 
-    static func within(minLat: Double, maxLat: Double, minLon: Double, maxLon: Double, limit: Int) -> [Spot] {
-        let inside = all.filter { $0.la >= minLat && $0.la <= maxLat && $0.lo >= minLon && $0.lo <= maxLon }
-        let sorted = inside.sorted { a, b in
-            a.k.priority != b.k.priority ? a.k.priority < b.k.priority : a.id < b.id
+    /// One representative per screen cell. Panning and zooming expose the other points.
+    static func visible(in center: CLLocationCoordinate2D, height: Double, width: Double,
+                        fishing: Bool, ramps: Bool) -> [Spot] {
+        guard height > 0, width > 0, fishing || ramps else { return [] }
+        var cells = [Int: Spot]()
+        for spot in all {
+            guard spot.k == .ramp ? ramps : fishing else { continue }
+            let x = (spot.lo - center.longitude) / width + 0.5
+            let y = (spot.la - center.latitude) / height + 0.5
+            guard (0..<1).contains(x), (0..<1).contains(y) else { continue }
+            let key = Int(y * 14) * 9 + Int(x * 9)
+            if let other = cells[key], other.k.priority <= spot.k.priority { continue }
+            cells[key] = spot
         }
-        return Array(sorted.prefix(limit))
+        return cells.values.sorted { $0.id < $1.id }
     }
 
     static func search(_ text: String, limit: Int) -> [Spot] {

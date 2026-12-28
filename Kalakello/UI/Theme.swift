@@ -11,8 +11,8 @@ extension Color {
 }
 
 enum Theme {
-    static let accent = Color(hex: 0x74CEB9)
-    static let amber = Color(hex: 0xE89A3C)
+    static let accent = Color(hex: 0x68E8C4)
+    static let amber = Color(hex: 0xFFB650)
 
     static func color(for band: ScoreBand) -> Color {
         switch band {
@@ -32,10 +32,10 @@ enum Theme {
     /// The whole Today screen is tinted by the actual light outside.
     static func background(for phase: LightPhase?) -> [Color] {
         switch phase {
-        case .day?: return [Color(hex: 0x1F6A72), Color(hex: 0x0D3038), Color(hex: 0x081C22)]
-        case .twilight?: return [Color(hex: 0x9A5B45), Color(hex: 0x2C3F55), Color(hex: 0x0A1A26)]
+        case .day?: return [Color(hex: 0x103D48), Color(hex: 0x09232E), Color(hex: 0x040F18)]
+        case .twilight?: return [Color(hex: 0x573D43), Color(hex: 0x2C3F55), Color(hex: 0x0A1A26)]
         case .night?: return [Color(hex: 0x0E2438), Color(hex: 0x081521), Color(hex: 0x040A10)]
-        case nil: return [Color(hex: 0x1B5560), Color(hex: 0x0C2D35), Color(hex: 0x071A20)]
+        case nil: return [Color(hex: 0x123746), Color(hex: 0x0C2D35), Color(hex: 0x071A20)]
         }
     }
 }

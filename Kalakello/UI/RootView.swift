@@ -7,7 +7,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: tabBinding) {
             TodayView()
-                .tabItem { Label("Nyt", systemImage: "gauge.with.dots.needle.67percent") }
+                .tabItem { Label("Keli", systemImage: "gauge.with.dots.needle.67percent") }
                 .tag(AppTab.today)
             SpotMapView()
                 .tabItem { Label("Kartta", systemImage: "map.fill") }
@@ -19,8 +19,12 @@ struct RootView: View {
                 .tabItem { Label("Virta", systemImage: "fish.fill") }
                 .tag(AppTab.saalisvirta)
             AboutView()
-                .tabItem { Label("Tietoa", systemImage: "info.circle.fill") }
+                .tabItem { Label("Lisää", systemImage: "square.grid.2x2.fill") }
                 .tag(AppTab.about)
+        }
+        .environment(\.locale, Locale(identifier: "fi_FI"))
+        .fullScreenCover(item: Binding(get: { app.service }, set: { app.service = $0 })) { service in
+            ServiceBrowser(service: service).ignoresSafeArea()
         }
         .tint(Theme.accent)
         .preferredColorScheme(.dark)

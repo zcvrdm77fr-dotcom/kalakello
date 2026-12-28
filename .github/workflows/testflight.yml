@@ -31,7 +31,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild archive \
-            -project Kalakello.xcodeproj \
+            -project FastFishing.xcodeproj \
             -scheme Kalakello \
             -configuration Release \
             -destination 'generic/platform=iOS' \

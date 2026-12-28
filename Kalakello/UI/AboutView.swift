@@ -7,12 +7,27 @@ struct AboutView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("FastFishin verkossa") {
+                    ForEach(Service.allCases) { item in
+                        Button { app.service = item } label: {
+                            Label(item.rawValue, systemImage: item.symbol)
+                        }
+                    }
+                }
                 Section("Muistutukset") {
                     Toggle("Muistuta hyvistä ikkunoista", isOn: notifyBinding)
                     if app.notificationsEnabled {
                         Stepper("Vähintään \(app.notifyThreshold) pistettä",
-                                value: thresholdBinding, in: 40...95, step: 5)
-                        Text("Muistutus ajastetaan, kun ennuste päivittyy (sovellus avattu). Ei palvelinta, ei taustaseurantaa.")
+                                value: thresholdBinding, in: 40...90, step: 5)
+                        Picker("Ennakko", selection: Binding(get: { app.reminderLead }, set: { app.setLead($0) })) {
+                            ForEach([15, 30, 45, 60, 90, 120], id: \.self) { Text("\($0) min").tag($0) }
+                        }
+                        if let next = app.nextReminder {
+                            LabeledContent("Seuraava", value: Fmt.dateTime(next))
+                        } else {
+                            Text("Ei ajastettavaa muistutusta nykyisellä rajauksella.").font(.footnote)
+                        }
+                        Text("Sovellus ajastaa paikalliset muistutukset seuraavan 48 tunnin kolmesta parhaasta lähtöajasta. Avaa sovellus päivittäin ennusteen päivittämiseksi.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -21,7 +36,7 @@ struct AboutView: View {
                 Section("Miten kalakeli lasketaan") {
                     Text("Kalakelipiste (0–94) on heuristinen vertailuarvo. Se yhdistää tuulen, pilvisyyden, ilmanpaineen muutoksen kuuteen tuntiin, lämpötilan ja valaistuksen sekä lajikohtaiset tekijät. Se EI ole saalistodennäköisyys eikä saalistakuu.")
                         .font(.subheadline)
-                    Text("Eroa verkkosovellukseen: valaistus lasketaan oikeasta auringonnoususta ja -laskusta (hämärä = ikkunat ±1–2 h), ei kiinteistä kellonajoista. Kuun vaihe näytetään vain tiedoksi, se ei vaikuta pisteisiin. Lisäksi Sinun kalakelisi vertaa nykyhetkeä omiin saaliisiisi.")
+                    Text("Valaistus lasketaan oikeasta auringonnoususta ja -laskusta (hämärä = ikkunat ±1–2 h), ei kiinteistä kellonajoista. Kuun vaihe näytetään vain tiedoksi, se ei vaikuta pisteisiin. Omat saaliit auttavat vertaamaan päivän keliä aiempiin reissuihin.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -29,11 +44,13 @@ struct AboutView: View {
                 Section("Lähteet") {
                     Link("Säädata: Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
                     Link("Kalapaikat: © OpenStreetMap-tekijät (ODbL)", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                    Link("Veneenlaskupaikat · Jyväskylän yliopisto / LIPAS", destination: URL(string: "https://www.lipas.fi/")!)
+                    Link("CC BY 4.0 · 24.12.2026 · pisteet muunnettu kartalle", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Link("Kalastusrajoitukset ja luvat", destination: URL(string: "https://www.kalastusrajoitukset.fi/")!)
                 }
 
                 Section("Tietosuoja") {
-                    Text("Saaliskirja, kuvat ja tallennetut paikat pysyvät vain tällä laitteella. Sijainti lähetetään ainoastaan Open-Meteolle sään hakemiseksi.")
+                    Text("Saaliskirja ja omat paikat tallentuvat paikallisesti. Niitä ei julkaista automaattisesti. Sää ja paikkahaku käyttävät Open-Meteota. Kartta ja osoitehaku käyttävät Applen palveluja. Saalisvirta hakee julkiset julkaisut FastFishiniltä. Kirjautuminen ja julkaisut hoituvat verkkopalvelussa.")
                         .font(.subheadline)
                 }
 
@@ -41,7 +58,7 @@ struct AboutView: View {
                     LabeledContent("Versio", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
                 }
             }
-            .navigationTitle("Tietoa")
+            .navigationTitle("Lisää")
             .alert("Ilmoitukset on estetty", isPresented: $notificationDenied) {
                 Button("OK", role: .cancel) {}
             } message: {

@@ -11,22 +11,22 @@ struct ScoreDial: View {
         ZStack {
             Circle()
                 .trim(from: 0, to: 0.75)
-                .stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                .stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(135))
 
             Circle()
                 .trim(from: 0, to: 0.75 * value / 100)
-                .stroke(tint.gradient, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                .stroke(tint.gradient, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(135))
-                .shadow(color: tint.opacity(0.55), radius: 14)
+                .shadow(color: tint.opacity(0.55), radius: 6)
 
             VStack(spacing: 2) {
                 Text(score.map { String($0) } ?? "–")
-                    .font(.system(size: 76, weight: .bold, design: .rounded))
+                    .font(.system(size: 49, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 Text(score == nil ? "ei dataa" : band.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.65).frame(width: 106)
                     .foregroundStyle(tint)
             }
         }

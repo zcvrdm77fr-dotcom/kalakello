@@ -7,6 +7,21 @@ struct CatchLogView: View {
     @Query(sort: \CatchRecord.date, order: .reverse) private var catches: [CatchRecord]
     @State private var showAdd = false
 
+    @State private var query = ""
+    @State private var year = 0
+    @State private var fish = ""
+    private var years: [Int] {
+        Array(Set(catches.map { Calendar.current.component(.year, from: $0.date) })).sorted(by: >)
+    }
+    private var results: [CatchRecord] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return catches.filter { c in
+            (year == 0 || Calendar.current.component(.year, from: c.date) == year) &&
+            (fish.isEmpty || c.species == fish) &&
+            (q.isEmpty || [c.placeName, c.species, c.notes, c.lure].contains { $0.localizedStandardContains(q) })
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -24,6 +39,7 @@ struct CatchLogView: View {
                 }
             }
             .navigationTitle("Saaliskirja")
+            .searchable(text: $query, prompt: "Paikka, viehe, laji tai muistiinpano")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showAdd = true } label: { Image(systemName: "plus.circle.fill").font(.title3) }
@@ -35,28 +51,44 @@ struct CatchLogView: View {
     }
 
     private var list: some View {
-        List {
-            Section { StatsHeader(catches: catches) }
+        let matches = results
+        let lures = matches.map { $0.lure.lowercased() }.filter { !$0.isEmpty }
+        let top = Dictionary(grouping: lures, by: { $0 }).sorted {
+            $0.value.count == $1.value.count ? $0.key < $1.key : $0.value.count > $1.value.count
+        }.first
+        return List {
+            Section {
+                Picker("Kausi", selection: $year) {
+                    Text("Kaikki").tag(0)
+                    ForEach(years, id: \.self) { Text(String($0)).tag($0) }
+                }
+                Picker("Laji", selection: $fish) {
+                    Text("Kaikki").tag("")
+                    ForEach(Set(catches.map { $0.species }).sorted(), id: \.self) { Text($0).tag($0) }
+                }
+                if let top { LabeledContent("Eniten saaliita", value: "\(top.key.capitalized) · \(top.value.count) kpl") }
+                if year != 0 || !fish.isEmpty || !query.isEmpty {
+                    Button("Tyhjennä rajaukset") { query = ""; year = 0; fish = "" }
+                }
+            }
+            Section { StatsHeader(catches: matches) }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
 
-            if let insights = PersonalInsights.make(from: catches.compactMap { $0.sample }) {
+            if let insights = PersonalInsights.make(from: matches.compactMap { $0.sample }) {
                 Section("Sinun kalakelisi") {
                     InsightsSummary(insights: insights)
                 }
             }
 
             Section("Saaliit") {
-                ForEach(catches) { c in
+                if matches.isEmpty { Text("Ei saaliita valituilla rajauksilla.") }
+                ForEach(matches) { c in
                     NavigationLink {
                         CatchDetailView(record: c)
                     } label: {
                         CatchRow(record: c)
                     }
-                }
-                .onDelete { offsets in
-                    for i in offsets { context.delete(catches[i]) }
-                    try? context.save()
                 }
             }
         }
@@ -74,7 +106,7 @@ private struct StatsHeader: View {
         HStack(spacing: 10) {
             stat("\(catches.count)", "saalista")
             stat("\(species)", "lajia")
-            stat(heaviest.map { Fmt.num($0, 1) } ?? "–", "kg ennätys")
+            stat(heaviest.map { Fmt.num($0, 2) } ?? "–", "kg ennätys")
             stat(longest.map { Fmt.num($0, 0) } ?? "–", "cm pisin")
         }
         .padding(.vertical, 4)
