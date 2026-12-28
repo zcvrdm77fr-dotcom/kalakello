@@ -67,12 +67,25 @@ jobs:
             -configuration Debug -destination "id=$device" -derivedDataPath sim
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" sim/Build/Products/Debug-iphonesimulator/Kalakello.app
+          xcrun swiftc .github/check-preview.swift -o "$RUNNER_TEMP/check-preview"
           mkdir -p previews
           for feature in home game ice cup depths; do
             SIMCTL_CHILD_FF_PREVIEW="$feature" xcrun simctl launch --terminate-running-process "$device" fi.kalakello.app -AppleLanguages '(fi)' -AppleLocale fi_FI | tee "$RUNNER_TEMP/launch.txt"
             pid=$(awk '/^fi\.kalakello\.app: / {print $NF}' "$RUNNER_TEMP/launch.txt")
-            sleep 18
-            xcrun simctl io "$device" screenshot "$RUNNER_TEMP/preview.png"
+            sleep 15
+            for attempt in {1..9}; do
+              ps -p "$pid" -o comm= | grep Kalakello
+              xcrun simctl io "$device" screenshot "$RUNNER_TEMP/preview.png"
+              if "$RUNNER_TEMP/check-preview" "$RUNNER_TEMP/preview.png" "$feature"; then
+                break
+              fi
+              if [ "$attempt" -eq 9 ]; then
+                cp "$RUNNER_TEMP/preview.png" "previews/$feature.png"
+                echo "::error::Timed out waiting for $feature to render"
+                exit 1
+              fi
+              sleep 6
+            done
             sips -Z 1320 "$RUNNER_TEMP/preview.png" --out "previews/$feature.png"
             ps -p "$pid" -o comm= | grep Kalakello
           done
