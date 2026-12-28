@@ -51,9 +51,10 @@ struct TodayView: View {
 
     @ViewBuilder
     private var content: some View {
+        if app.forecast == nil { FeaturesRow() }
         if app.forecast != nil {
             HeroSection()
-            ServiceStrip(services: [.competition, .game, .depths, .lab, .ice])
+            FeaturesRow()
             WeekSection()
             ConditionsGrid()
             WindowsSection()

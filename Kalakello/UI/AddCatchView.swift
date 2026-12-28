@@ -8,6 +8,8 @@ struct AddCatchView: View {
     @Environment(\.dismiss) private var dismiss
 
     var editing: CatchRecord? = nil
+    var presetPlace: Place? = nil
+    var presetSpecies: String? = nil
     @State private var showError = false
     @State private var errorText = ""
     @State private var photoLoading = false
@@ -16,7 +18,7 @@ struct AddCatchView: View {
         if let old = editing, !changePlace {
             return Place(name: old.placeName, lat: old.latitude, lon: old.longitude)
         }
-        return app.place
+        return presetPlace ?? app.place
     }
 
     static let speciesOptions = ["Kuha", "Hauki", "Ahven", "Taimen", "Lahna", "Siika", "Made", "Lohi", "Muikku", "Särki", "Säyne", "Kirjolohi", "Harjus", "Turpa", "Toutain", "Suutari", "Kampela", "Silakka", "Muu"]
@@ -86,7 +88,7 @@ struct AddCatchView: View {
             }
             .onAppear {
                 guard species.isEmpty else { return }
-                species = editing?.species ?? app.species.name
+                species = editing?.species ?? presetSpecies ?? app.species.name
                 if let old = editing {
                     date = old.date
                     length = old.lengthCm.map { String($0).replacingOccurrences(of: ".", with: ",") } ?? ""

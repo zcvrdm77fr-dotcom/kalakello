@@ -79,3 +79,56 @@ struct ServiceStrip: View {
         }.scrollIndicators(.hidden)
     }
 }
+
+struct FeaturesRow: View {
+    @Environment(AppState.self) private var app
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach([Service.depths, .competition, .game, .ice]) { feature in
+                Button { app.service = feature } label: {
+                    VStack(spacing: 9) {
+                        Image(systemName: feature.symbol).font(.system(size: 21, weight: .semibold))
+                            .foregroundStyle(feature == .competition ? Theme.amber : (feature == .ice ? .cyan : Theme.accent))
+                            .frame(height: 24)
+                        Text(feature == .depths ? "Syvyydet" : feature.rawValue)
+                            .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.08)))
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+struct InAppFeature: View {
+    @Environment(AppState.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    let service: Service
+
+    @ViewBuilder var body: some View {
+        switch service {
+        case .competition: CupHome()
+        case .depths, .game, .ice:
+            NavigationStack {
+                Group {
+                    if service == .depths { DepthChart(initial: app.depthOrigin ?? GeoPoint(app.place.coordinate)) }
+                    else if service == .ice { IceMode() }
+                    else { GameScreen() }
+                }
+                .navigationTitle(service == .game ? "" : service.rawValue)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Sulje") { dismiss() } }
+                    if service == .game {
+                        ToolbarItem(placement: .primaryAction) {
+                            Label("Oma peli · offline", systemImage: "iphone").font(.caption.bold()).foregroundStyle(Theme.accent)
+                        }
+                    }
+                }
+            }
+        default: ServiceBrowser(service: service).ignoresSafeArea()
+        }
+    }
+}

@@ -105,7 +105,10 @@ struct SpotMapView: View {
                 Toggle("Saaliit", isOn: $history)
                 Divider()
                 Toggle("Satelliittikuva", isOn: $hybrid)
-                Button("Avaa syvyyskartta") { app.service = .depths }
+                Button("Syvyyskartta tästä") {
+                    app.depthOrigin = GeoPoint(region?.center ?? app.place.coordinate)
+                    app.service = .depths
+                }
             } label: {
                 Label("Tasot", systemImage: "square.3.layers.3d")
                     .font(.subheadline.bold()).padding(12).background(.regularMaterial, in: Capsule())
@@ -211,6 +214,7 @@ struct SpotSheet: View {
                 Button {
                     app.setPlace(Place(name: title, lat: spot.la, lon: spot.lo))
                     dismiss()
+                    app.service = nil
                     app.tab = .today
                 } label: {
                     Label("Näytä kalakeli", systemImage: "cloud.sun.fill").frame(maxWidth: .infinity)

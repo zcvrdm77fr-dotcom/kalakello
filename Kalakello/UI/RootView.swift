@@ -23,12 +23,25 @@ struct RootView: View {
                 .tag(AppTab.about)
         }
         .environment(\.locale, Locale(identifier: "fi_FI"))
-        .fullScreenCover(item: Binding(get: { app.service }, set: { app.service = $0 })) { service in
-            ServiceBrowser(service: service).ignoresSafeArea()
+        .fullScreenCover(item: Binding(get: { app.service }, set: { app.service = $0 }),
+                         onDismiss: { app.depthOrigin = nil }) { service in
+            InAppFeature(service: service)
+                .environment(app)
+                .environment(\.locale, Locale(identifier: "fi_FI"))
+                .tint(Theme.accent)
+                .preferredColorScheme(.dark)
         }
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
-        .task { await app.load() }
+        .task {
+            #if DEBUG && targetEnvironment(simulator)
+            if let mode = ProcessInfo.processInfo.environment["FF_PREVIEW"] {
+                if mode == "depths" { app.depthOrigin = GeoPoint(lat: 60.43, lon: 21.98) }
+                app.service = ["depths":Service.depths, "game":.game, "ice":.ice, "cup":.competition][mode]
+            }
+            #endif
+            await app.load()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 app.tick()

@@ -7,8 +7,9 @@ struct AboutView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("Kalastus ja pelit") { FeaturesRow().listRowInsets(EdgeInsets()) }
                 Section("FastFishin verkossa") {
-                    ForEach(Service.allCases) { item in
+                    ForEach(Service.allCases.filter { ![Service.competition, .game, .ice, .depths].contains($0) }) { item in
                         Button { app.service = item } label: {
                             Label(item.rawValue, systemImage: item.symbol)
                         }
@@ -46,11 +47,13 @@ struct AboutView: View {
                     Link("Kalapaikat: © OpenStreetMap-tekijät (ODbL)", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                     Link("Veneenlaskupaikat · Jyväskylän yliopisto / LIPAS", destination: URL(string: "https://www.lipas.fi/")!)
                     Link("CC BY 4.0 · 24.12.2026 · pisteet muunnettu kartalle", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+                    Link("Merisyvyys · EMODnet Bathymetry / EU, CC BY 4.0", destination: URL(string: "https://emodnet.ec.europa.eu/en/bathymetry")!)
+                    Link("Järvisyvyys · Syke, CC BY 4.0", destination: URL(string: "https://ckan.ymparisto.fi/dataset/jarvien-ja-jokien-syvyysaineisto")!)
                     Link("Kalastusrajoitukset ja luvat", destination: URL(string: "https://www.kalastusrajoitukset.fi/")!)
                 }
 
                 Section("Tietosuoja") {
-                    Text("Saaliskirja ja omat paikat tallentuvat paikallisesti. Niitä ei julkaista automaattisesti. Säätiedot haetaan Open-Meteosta paikan koordinaateilla. Kartta ja paikkahaku käyttävät Applen palveluja. Saalisvirta hakee julkiset julkaisut FastFishiniltä. Kirjautuminen ja julkaisut hoituvat verkkopalvelussa.")
+                    Text("Saaliskirja ja omat paikat tallentuvat paikallisesti. Niitä ei julkaista automaattisesti. Säätiedot haetaan Open-Meteosta paikan koordinaateilla. Kartta ja paikkahaku käyttävät Applen palveluja. Saalisvirta hakee julkiset julkaisut FastFishiniltä. Kalakisa käyttää omaa FastFishin-istuntoa ja lähettää valitsemasi kisatiedot palvelimelle. Jarijahti ja pilkkipisteet tallennetaan laitteelle. Syvyyskartta hakee näkyvän alueen tietoja Sykeltä tai EMODnetiltä.")
                         .font(.subheadline)
                 }
 

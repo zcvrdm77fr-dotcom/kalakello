@@ -38,6 +38,7 @@ final class AppState {
 
     var tab: AppTab = .today
     var service: Service?
+    var depthOrigin: GeoPoint?
     private(set) var reminderLead = 45
     var nextReminder: Date? {
         guard notificationsEnabled, !isStale else { return nil }
