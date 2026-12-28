@@ -4408,6 +4408,9 @@ const gameSave={
     held = false;
     action.classList.remove("pressed");
   }
+  // Some touch browsers follow pointerup with a zero-detail click. Only
+  // standalone clicks (e.g. VoiceOver) should use the toggle alternative.
+  let lastActionPointer = -Infinity;
   for (const surface of [action, $("touchLake")]) {
     surface.addEventListener("pointerdown", (e) => {
       if (surface !== action && (!live() || needsRetry)) return;
@@ -4420,6 +4423,7 @@ const gameSave={
     for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
       surface.addEventListener(event, (e) => {
         if (activePointer === e.pointerId) {
+          if (surface === action) lastActionPointer = performance.now();
           activePointer = null;
           lift();
         }
@@ -4427,7 +4431,7 @@ const gameSave={
     surface.addEventListener("contextmenu", (e) => e.preventDefault());
   }
   action.addEventListener("click", (e) => {
-    if (e.detail !== 0 || busy) return;
+    if (e.detail !== 0 || busy || activePointer !== null || performance.now() - lastActionPointer < 550) return;
     if (round?.phase === "fight" && !needsRetry) {
       held = !held;
       action.classList.toggle("pressed", held);
