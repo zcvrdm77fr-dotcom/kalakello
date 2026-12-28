@@ -44,6 +44,8 @@ jobs:
           test -s "$app/ramps.json"
           test -s "$app/Assets.car"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = fi.kalakello.app
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 2.0.0
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$((100 + GITHUB_RUN_NUMBER))"
           lipo "$app/Kalakello" -verify_arch arm64
           zip -qr FastFishing.ipa Payload
           unzip -tq FastFishing.ipa
