@@ -9,6 +9,8 @@ struct CupHome: View {
     @State private var setup: CupAction?
     @State private var username = ""
     @State private var password = ""
+    private enum Field { case name, password }
+    @FocusState private var focus: Field?
     @State private var signup = false
     @State private var recovery = ""
     @Environment(\.dismiss) private var dismiss
@@ -73,23 +75,56 @@ struct CupHome: View {
         }
     }
 
+    private var ready: Bool {
+        !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            password.count >= (signup ? 8 : 1) && !loading
+    }
+
+    private func submitCredentials() {
+        guard ready else { return }
+        focus = nil
+        Task { await login() }
+    }
+
     private var signIn: some View {
         VStack(alignment: .leading, spacing: 16) {
             Picker("Tili", selection: $signup) {
                 Text("Kirjaudu").tag(false)
                 Text("Luo tili").tag(true)
             }.pickerStyle(.segmented)
-            Text("Käytä Saalisvirran tunnusta. Kalakisa käyttää sovelluksessa omaa kirjautumisistuntoa.").font(.subheadline)
-            TextField("Käyttäjänimi", text: $username).textContentType(.username)
-                .textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
-            SecureField(signup ? "Salasana · vähintään 8 merkkiä" : "Salasana", text: $password)
-                .textContentType(signup ? .newPassword : .password).textFieldStyle(.roundedBorder)
-            Button { Task { await login() } } label: {
+                .onChange(of: signup) { _, _ in
+                    failure = nil
+                    password = ""
+                    focus = nil
+                }
+            Text(signup ? "Samalla tunnuksella pääset myös Saalisvirtaan." :
+                    "Kirjaudu Kalakisaan Saalisvirran tunnuksella.").font(.subheadline)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Käyttäjänimi").font(.subheadline.weight(.semibold))
+                HStack(spacing: 10) {
+                    Image(systemName: "person.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
+                    TextField("Käyttäjänimi", text: $username, prompt: Text("Anna käyttäjänimi").foregroundColor(.white.opacity(0.65)))
+                        .textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .focused($focus, equals: .name).submitLabel(.next).onSubmit { focus = .password }
+                }.modifier(CupField(active: focus == .name))
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Salasana").font(.subheadline.weight(.semibold))
+                HStack(spacing: 10) {
+                    Image(systemName: "lock.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
+                    SecureField("Salasana", text: $password,
+                                prompt: Text(signup ? "Vähintään 8 merkkiä" : "Anna salasana").foregroundColor(.white.opacity(0.65)))
+                        .textContentType(signup ? .newPassword : .password)
+                        .focused($focus, equals: .password).submitLabel(.go).onSubmit { submitCredentials() }
+                }.modifier(CupField(active: focus == .password))
+            }
+            Button(action: submitCredentials) {
                 Label(signup ? "Luo FastFishin-tili" : "Kirjaudu Kalakisaan", systemImage: "arrow.right.circle.fill")
-                    .frame(maxWidth: .infinity)
-            }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(.black)
-                .disabled(username.isEmpty || password.isEmpty || (signup && password.count < 8))
-            Text("Kisa on kutsulinkillä jaettava. Jokaiselta lasketaan paras kala. Saaliskirjasi pysyy yksityisenä, kunnes itse lähetät valitsemasi mitat tai kuvan kisaan.")
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                    .foregroundStyle(ready ? Color.black : Color.white)
+                    .background(ready ? Theme.accent : Color(hex: 0x365466), in: RoundedRectangle(cornerRadius: 13))
+            }.buttonStyle(.plain).disabled(!ready)
+            Text("Jaa kutsu kavereille. Jokaiselta lasketaan paras kala. Valitset itse, mitkä saaliit lähetät kisaan.")
                 .font(.footnote).foregroundStyle(.secondary)
         }.glass()
     }
@@ -148,6 +183,17 @@ struct CupHome: View {
             catalog = nil
             username = ""
         } catch { failure = error.localizedDescription }
+    }
+}
+
+private struct CupField: ViewModifier {
+    let active: Bool
+    func body(content: Content) -> some View {
+        content.textFieldStyle(.plain).foregroundStyle(.white)
+            .padding(.horizontal, 14).frame(minHeight: 48)
+            .background(Color(hex: 0x091B28), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(
+                active ? Theme.accent : Color.white.opacity(0.2), lineWidth: active ? 2 : 1))
     }
 }
 
