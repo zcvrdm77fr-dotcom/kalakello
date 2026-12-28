@@ -72,8 +72,23 @@ struct PlacePickerView: View {
         }
     }
 
+    private var alternatives: [Place] {
+        var seen = Set([app.place.cacheKey])
+        return saved.compactMap { p in
+            let place = Place(name: p.name, lat: p.latitude, lon: p.longitude)
+            return seen.insert(place.cacheKey).inserted ? place : nil
+        }
+    }
+
     private var savedSection: some View {
         Section("Tallennetut paikat") {
+            if !alternatives.isEmpty {
+                NavigationLink {
+                    ComparePlaces(places: alternatives) { dismiss() }
+                } label: {
+                    Label("Vertaa paikkojen kalakeliä", systemImage: "chart.bar.xaxis")
+                }
+            }
             if saved.isEmpty {
                 Text("Ei vielä tallennettuja paikkoja.").foregroundStyle(.secondary)
             }
@@ -85,7 +100,7 @@ struct PlacePickerView: View {
                     Label(p.name, systemImage: "star.fill").foregroundStyle(.primary)
                 }
                 .swipeActions {
-                    Button(role: .destructive) { context.delete(p) } label: { Label("Poista", systemImage: "trash") }
+                    Button(role: .destructive) { context.delete(p); savePlaces() } label: { Label("Poista", systemImage: "trash") }
                 }
             }
         }
@@ -122,7 +137,12 @@ struct PlacePickerView: View {
     private func saveCurrent() {
         guard !isAlreadySaved else { return }
         context.insert(SavedPlace(name: app.place.name, latitude: app.place.lat, longitude: app.place.lon))
-        try? context.save()
+        savePlaces()
+    }
+
+    private func savePlaces() {
+        do { try context.save() }
+        catch { context.rollback(); message = "Suosikkien tallennus epäonnistui." }
     }
 
     private func runSearch() async {
@@ -133,9 +153,10 @@ struct PlacePickerView: View {
 
         // 1) Bundled fishing spots by name  2) MapKit places
         var results: [SearchHit] = SpotStore.search(q, limit: 5).map { spot in
-            SearchHit(name: spot.displayName, subtitle: "\(spot.kind.title) · kalapaikka", lat: spot.la, lon: spot.lo)
+            SearchHit(name: spot.displayName, subtitle: "\(spot.kind.title)", lat: spot.la, lon: spot.lo)
         }
 
+        hits = results
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = q
         request.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 64.5, longitude: 26.0),

@@ -50,7 +50,7 @@ struct AboutView: View {
                 }
 
                 Section("Tietosuoja") {
-                    Text("Saaliskirja ja omat paikat tallentuvat paikallisesti. Niitä ei julkaista automaattisesti. Sää ja paikkahaku käyttävät Open-Meteota. Kartta ja osoitehaku käyttävät Applen palveluja. Saalisvirta hakee julkiset julkaisut FastFishiniltä. Kirjautuminen ja julkaisut hoituvat verkkopalvelussa.")
+                    Text("Saaliskirja ja omat paikat tallentuvat paikallisesti. Niitä ei julkaista automaattisesti. Säätiedot haetaan Open-Meteosta paikan koordinaateilla. Kartta ja paikkahaku käyttävät Applen palveluja. Saalisvirta hakee julkiset julkaisut FastFishiniltä. Kirjautuminen ja julkaisut hoituvat verkkopalvelussa.")
                         .font(.subheadline)
                 }
 

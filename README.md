@@ -6,7 +6,7 @@ Sovellus vaatii iOS 17:n tai uudemman. GitHubin IPA on allekirjoittamaton. Valit
 
 ## Käyttö
 
-- **Keli** näyttää neljän lajin pisteet, tuulen, puuskat, sateen, paineen, auringon ja kuun. Valitse paikka ja laji. Rajaa lähtöaika ja reissun kesto liukusäädinkuvakkeesta. Avaa viikon päivä, valitse tunti ja katso viehevinkki. Reissun jakaminen sisältää paikan nimen.
+- **Keli** näyttää neljän lajin pisteet, tuulen, puuskat, sateen, paineen, auringon ja kuun. Valitse paikka ja laji. Rajaa lähtöaika ja reissun kesto liukusäädinkuvakkeesta. Tallenna suosikkipaikkoja ja vertaa paikkavalikosta jopa neljän paikan kalakeliä. Avaa viikon päivä, valitse tunti ja katso viehevinkki. Reissun jakaminen sisältää paikan nimen.
 - **Kartta** sisältää 1 610 kalapaikkaa ja 423 veneenlaskupistettä. Valitse näkyvät tasot. Siirrä ristikko kartalle ja valitse Merkitse tai Mittaa. Etäisyys on linnuntietä. Paikat ovat suuntaa antavia. Tarkista käyttöoikeudet ja luvat erikseen. Karttaa ei ole tarkoitettu navigointiin.
 - **Kirja** tallentaa omat saaliit kuvineen paikallisesti. Rajaa lajin ja vuoden mukaan tai etsi paikkaa, viehettä ja muistiinpanoja. Avaa merkintä muokataksesi sitä. Tekstijaosta jätetään sijainti pois.
 - **Virta** näyttää julkisia saaliita. Kirjautuminen, julkaisu, Kalakisa ja Jarijahti käyttävät FastFishinin verkkopalvelua sovelluksen sisäisessä selaimessa. Saaliskirjaa ei synkronoida tai julkaista automaattisesti.
@@ -16,7 +16,7 @@ Kalakelipisteet vertailevat olosuhteita. Ne eivät ennusta saaliin todennäköis
 
 ## Lähteet
 
-- [Open-Meteo](https://open-meteo.com/) toimittaa ennusteen ja paikkahaun. Apple Maps tarjoaa pohjakartan ja osoitehaun.
+- [Open-Meteo](https://open-meteo.com/) toimittaa ennusteen. Apple Maps tarjoaa pohjakartan ja paikkahaun.
 - Kalapaikat © [OpenStreetMap-tekijät](https://www.openstreetmap.org/copyright), ODbL.
 - Veneenlaskupisteet © [Jyväskylän yliopisto / LIPAS](https://www.lipas.fi/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). FastFishinin 24.12.2026 aineistosta sovelluksen muotoon muunnetut 423 pistettä edustavat 421 kohdetta. Piste voi osoittaa satamaan. Tarkista luiskan sijainti ja maksut etukäteen.
 - [Kalastusrajoitukset](https://www.kalastusrajoitukset.fi/)

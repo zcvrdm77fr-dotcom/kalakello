@@ -7,6 +7,9 @@ enum Service: String, Identifiable, CaseIterable {
     case depths = "Syvyyskartta"
     case ice = "Pilkki"
     case lab = "Viehelabra"
+    case chat = "Kalakaveri"
+    case fish = "Kalalajit"
+    case tackle = "Varusteet"
     case guide = "Kalastusoppaat"
     case feed = "Saalisvirta"
     case publish = "Julkaise saalis"
@@ -21,6 +24,9 @@ enum Service: String, Identifiable, CaseIterable {
         case .depths: return ("water.waves", "#merikartta")
         case .ice: return ("snowflake", "pilkki.html")
         case .lab: return ("slider.horizontal.3", "viehelabra.html")
+        case .chat: return ("bubble.left.and.bubble.right.fill", "#kalakaveri")
+        case .fish: return ("fish", "#kalalajit")
+        case .tackle: return ("backpack.fill", "#varusteet")
         case .guide: return ("book.fill", "kalastusoppaat.html")
         case .feed: return ("fish.fill", "#saaliit")
         case .publish: return ("plus.circle.fill", "#uusi-saalis")
